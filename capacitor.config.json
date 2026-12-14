@@ -1,0 +1,29 @@
+{
+  "appId": "com.loginwood.erp",
+  "appName": "LOGIN WOOD ERP",
+  "webDir": "www",
+  "server": {
+    "url": "https://loginwood.m.frappe.cloud/signin",
+    "cleartext": false,
+    "allowNavigation": [
+      "loginwood.m.frappe.cloud",
+      "*.frappe.cloud"
+    ]
+  },
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1500,
+      "backgroundColor": "#0f172a",
+      "showSpinner": true,
+      "spinnerColor": "#38bdf8"
+    },
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#0f172a"
+    }
+  }
+}
