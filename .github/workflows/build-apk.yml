@@ -16,9 +16,48 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - run: npm install
-      - run: npx cap add android
-      - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - name: Install dependencies & image tool
+        run: |
+          npm install
+          sudo apt-get update && sudo apt-get install -y imagemagick
+      - name: Add Android platform
+        run: npx cap add android
+      - name: Apply Loginwood App Icon
+        run: |
+          SRC=""
+          for f in icon.png icon.jpg icon.jpeg ICON.png ICON.jpg ICON.jpeg; do
+            if [ -f "$f" ]; then
+              SRC="$f"
+              break
+            fi
+          done
+
+          if [ -z "$SRC" ]; then
+            echo "No icon file found, using default"
+            exit 0
+          fi
+
+          convert "$SRC" -resize 48x48\!   android/app/src/main/res/mipmap-mdpi/ic_launcher.png
+          convert "$SRC" -resize 48x48\!   android/app/src/main/res/mipmap-mdpi/ic_launcher_round.png
+          convert "$SRC" -resize 48x48\!   android/app/src/main/res/mipmap-mdpi/ic_launcher_foreground.png
+
+          convert "$SRC" -resize 72x72\!   android/app/src/main/res/mipmap-hdpi/ic_launcher.png
+          convert "$SRC" -resize 72x72\!   android/app/src/main/res/mipmap-hdpi/ic_launcher_round.png
+          convert "$SRC" -resize 72x72\!   android/app/src/main/res/mipmap-hdpi/ic_launcher_foreground.png
+
+          convert "$SRC" -resize 96x96\!   android/app/src/main/res/mipmap-xhdpi/ic_launcher.png
+          convert "$SRC" -resize 96x96\!   android/app/src/main/res/mipmap-xhdpi/ic_launcher_round.png
+          convert "$SRC" -resize 96x96\!   android/app/src/main/res/mipmap-xhdpi/ic_launcher_foreground.png
+
+          convert "$SRC" -resize 144x144\! android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+          convert "$SRC" -resize 144x144\! android/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png
+          convert "$SRC" -resize 144x144\! android/app/src/main/res/mipmap-xxhdpi/ic_launcher_foreground.png
+
+          convert "$SRC" -resize 192x192\! android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          convert "$SRC" -resize 192x192\! android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
+          convert "$SRC" -resize 192x192\! android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png
+      - name: Build Debug APK
+        run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: Loginwood-ERP-APK
