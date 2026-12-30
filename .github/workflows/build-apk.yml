@@ -22,6 +22,57 @@ jobs:
           sudo apt-get update && sudo apt-get install -y imagemagick
       - name: Add Android platform
         run: npx cap add android
+      - name: Inject CRM Call Bridge & Permissions
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          sed -i 's|<application|<uses-permission android:name="android.permission.CALL_PHONE" />\n    <uses-permission android:name="android.permission.READ_PHONE_STATE" />\n    <uses-permission android:name="android.permission.READ_CALL_LOG" />\n    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />\n    <application|' "$MANIFEST"
+
+          MAIN_ACT=$(find android/app/src/main/java -name "MainActivity.java" | head -n 1)
+          PKG_DIR=$(dirname "$MAIN_ACT")
+          PKG_NAME=$(grep "^package " "$MAIN_ACT" | sed 's/package //;s/;//' | tr -d '\r')
+
+          sed "s/__PKG__/$PKG_NAME/g" CrmCallBridge.java > "$PKG_DIR/CrmCallBridge.java"
+
+          cat <<EOF > "$MAIN_ACT"
+          package $PKG_NAME;
+
+          import android.Manifest;
+          import android.os.Build;
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              private CrmCallBridge crmCallBridge;
+
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                      requestPermissions(new String[]{
+                          Manifest.permission.CALL_PHONE,
+                          Manifest.permission.READ_PHONE_STATE,
+                          Manifest.permission.READ_CALL_LOG,
+                          Manifest.permission.READ_MEDIA_AUDIO
+                      }, 101);
+                  } else {
+                      requestPermissions(new String[]{
+                          Manifest.permission.CALL_PHONE,
+                          Manifest.permission.READ_PHONE_STATE,
+                          Manifest.permission.READ_CALL_LOG,
+                          Manifest.permission.READ_EXTERNAL_STORAGE
+                      }, 101);
+                  }
+                  crmCallBridge = new CrmCallBridge(this);
+                  crmCallBridge.start();
+              }
+
+              @Override
+              public void onDestroy() {
+                  if (crmCallBridge != null) crmCallBridge.stop();
+                  super.onDestroy();
+              }
+          }
+          EOF
       - name: Apply Loginwood App Icon
         run: |
           SRC=""
