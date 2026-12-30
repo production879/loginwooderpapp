@@ -1,6 +1,6 @@
 {
   "appId": "com.loginwood.erp",
-  "appName": "LOGIN WOOD ERP",
+  "appName": "LoginWood",
   "webDir": "www",
   "server": {
     "url": "https://loginwood.m.frappe.cloud/signin",
