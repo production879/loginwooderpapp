@@ -4,6 +4,9 @@ on:
   push:
     branches: [ main ]
 
+permissions:
+  contents: write
+
 jobs:
   build-android:
     runs-on: ubuntu-latest
@@ -22,16 +25,32 @@ jobs:
           sudo apt-get update && sudo apt-get install -y imagemagick
       - name: Add Android platform
         run: npx cap add android
-      - name: Inject CRM Call Bridge & Permissions
+      - name: Set Auto Version Code & Name
+        run: |
+          VER_CODE=${{ github.run_number }}
+          VER_NAME="1.0.${{ github.run_number }}"
+          sed -i "s/versionCode .*/versionCode $VER_CODE/" android/app/build.gradle
+          sed -i "s/versionName .*/versionName \"$VER_NAME\"/" android/app/build.gradle
+      - name: Inject CRM Call Bridge, Auto-Updater & Permissions
         run: |
           MANIFEST="android/app/src/main/AndroidManifest.xml"
-          sed -i 's|<application|<uses-permission android:name="android.permission.CALL_PHONE" />\n    <uses-permission android:name="android.permission.READ_PHONE_STATE" />\n    <uses-permission android:name="android.permission.READ_CALL_LOG" />\n    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />\n    <application|' "$MANIFEST"
+          sed -i 's|<application|<uses-permission android:name="android.permission.CALL_PHONE" />\n    <uses-permission android:name="android.permission.READ_PHONE_STATE" />\n    <uses-permission android:name="android.permission.READ_CALL_LOG" />\n    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />\n    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n    <application|' "$MANIFEST"
+
+          mkdir -p android/app/src/main/res/xml
+          cat <<'EOF' > android/app/src/main/res/xml/file_paths.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <paths>
+              <external-path name="my_images" path="." />
+              <cache-path name="cache" path="." />
+          </paths>
+          EOF
 
           MAIN_ACT=$(find android/app/src/main/java -name "MainActivity.java" | head -n 1)
           PKG_DIR=$(dirname "$MAIN_ACT")
           PKG_NAME=$(grep "^package " "$MAIN_ACT" | sed 's/package //;s/;//' | tr -d '\r')
 
           sed "s/__PKG__/$PKG_NAME/g" CrmCallBridge.java > "$PKG_DIR/CrmCallBridge.java"
+          sed "s/__PKG__/$PKG_NAME/g" AppUpdater.java > "$PKG_DIR/AppUpdater.java"
 
           cat <<EOF > "$MAIN_ACT"
           package $PKG_NAME;
@@ -64,6 +83,7 @@ jobs:
                   }
                   crmCallBridge = new CrmCallBridge(this);
                   crmCallBridge.start();
+                  AppUpdater.checkForUpdate(this);
               }
 
               @Override
@@ -109,7 +129,9 @@ jobs:
           convert "$SRC" -resize 192x192\! android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png
       - name: Build Debug APK
         run: cd android && chmod +x gradlew && ./gradlew assembleDebug
-      - uses: actions/upload-artifact@v4
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
         with:
-          name: Loginwood-ERP-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          tag_name: v1.0.${{ github.run_number }}
+          name: LoginWood ERP v1.0.${{ github.run_number }}
+          files: android/app/build/outputs/apk/debug/app-debug.apk
