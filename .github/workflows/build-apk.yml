@@ -88,25 +88,32 @@ jobs:
             exit 0
           fi
 
-          convert "$SRC" -resize 48x48\!   android/app/src/main/res/mipmap-mdpi/ic_launcher.png
-          convert "$SRC" -resize 48x48\!   android/app/src/main/res/mipmap-mdpi/ic_launcher_round.png
-          convert "$SRC" -resize 48x48\!   android/app/src/main/res/mipmap-mdpi/ic_launcher_foreground.png
+          make_icon() {
+            SIZE=$1
+            INNER=$((SIZE * 62 / 100))
+            OUT=$2
+            convert "$SRC" -trim +repage -resize "${INNER}x${INNER}" -background white -gravity center -extent "${SIZE}x${SIZE}" "$OUT"
+          }
 
-          convert "$SRC" -resize 72x72\!   android/app/src/main/res/mipmap-hdpi/ic_launcher.png
-          convert "$SRC" -resize 72x72\!   android/app/src/main/res/mipmap-hdpi/ic_launcher_round.png
-          convert "$SRC" -resize 72x72\!   android/app/src/main/res/mipmap-hdpi/ic_launcher_foreground.png
+          make_icon 48  android/app/src/main/res/mipmap-mdpi/ic_launcher.png
+          make_icon 48  android/app/src/main/res/mipmap-mdpi/ic_launcher_round.png
+          make_icon 48  android/app/src/main/res/mipmap-mdpi/ic_launcher_foreground.png
 
-          convert "$SRC" -resize 96x96\!   android/app/src/main/res/mipmap-xhdpi/ic_launcher.png
-          convert "$SRC" -resize 96x96\!   android/app/src/main/res/mipmap-xhdpi/ic_launcher_round.png
-          convert "$SRC" -resize 96x96\!   android/app/src/main/res/mipmap-xhdpi/ic_launcher_foreground.png
+          make_icon 72  android/app/src/main/res/mipmap-hdpi/ic_launcher.png
+          make_icon 72  android/app/src/main/res/mipmap-hdpi/ic_launcher_round.png
+          make_icon 72  android/app/src/main/res/mipmap-hdpi/ic_launcher_foreground.png
 
-          convert "$SRC" -resize 144x144\! android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
-          convert "$SRC" -resize 144x144\! android/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png
-          convert "$SRC" -resize 144x144\! android/app/src/main/res/mipmap-xxhdpi/ic_launcher_foreground.png
+          make_icon 96  android/app/src/main/res/mipmap-xhdpi/ic_launcher.png
+          make_icon 96  android/app/src/main/res/mipmap-xhdpi/ic_launcher_round.png
+          make_icon 96  android/app/src/main/res/mipmap-xhdpi/ic_launcher_foreground.png
 
-          convert "$SRC" -resize 192x192\! android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
-          convert "$SRC" -resize 192x192\! android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
-          convert "$SRC" -resize 192x192\! android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png
+          make_icon 144 android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+          make_icon 144 android/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png
+          make_icon 144 android/app/src/main/res/mipmap-xxhdpi/ic_launcher_foreground.png
+
+          make_icon 192 android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          make_icon 192 android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
+          make_icon 192 android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png
       - name: Build Debug APK
         run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
